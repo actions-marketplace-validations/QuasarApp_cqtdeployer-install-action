@@ -1,6 +1,6 @@
 # CQtDeployer Install Action
 
-A GitHub Action to automatically download, extract, and install **CQtDeployer** for Linux (x64 / ARM64) and Windows (x64) runners.
+A GitHub Action to automatically download, extract, and install **CQtDeployer** for Linux (x64 / ARM64), Windows (x64) and macOS (ARM64) runners.
 
 This action eliminates boilerplate code in your workflows, allowing you to install CQtDeployer with a single line of code across different operating systems and CPU architectures.
 
@@ -11,10 +11,29 @@ Add the following step to your GitHub Actions workflow file (e.g., `.github/work
 
 ```yaml
 - name: Install CQtDeployer
-  uses: QuasarApp/cqtdeployer-install-action@v1.0.0
-  
+  uses: QuasarApp/cqtdeployer-install-action@v1.3.0
 ```
 
+By default the step installs the latest stable **CQtDeployer** release.
+The downloaded release can be controlled with the `latest` and `version` options (see [Options](#options)).
+
+
+## Options
+
+| Option    | Type    | Default   | Description |
+|-----------|---------|-----------|-------------|
+| `latest`  | boolean | `true`    | Download the latest stable release. Only consulted when `version` is not set. |
+| `version` | string  | *(empty)* | Download a specific release tag instead of the latest release, e.g. `v1.7.73.5df21f5f`. When set, it takes precedence over `latest`. |
+
+By default the action downloads the latest stable **CQtDeployer** release. To pin
+a specific release, set the `version` input to the desired release tag:
+
+```yaml
+- name: Install a specific CQtDeployer version
+  uses: QuasarApp/cqtdeployer-install-action@v1.3.0
+  with:
+    version: 'v1.7.73.5df21f5f'
+```
 
 ## Full Workflow Example
 Here is a complete example of how to use this action in a matrix build for both Linux and Windows:
@@ -29,6 +48,11 @@ on:
   pull_request:
     branches: [ main ]
 
+env:
+  # Leave empty to install the latest stable release,
+  # or set an exact release tag (e.g. "v1.7.73.5df21f5f") to pin the version.
+  CQT_VERSION: ""
+
 jobs:
   build:
     strategy:
@@ -40,18 +64,23 @@ jobs:
       - name: Checkout Source Code
         uses: actions/checkout@v4
 
-      # 1. Install CQtDeployer using this custom action
+      # 1. Install CQtDeployer using this custom action.
+      #    With an empty CQT_VERSION the latest stable release is installed.
+      #    To pin a specific release, set CQT_VERSION to the exact release
+      #    tag (e.g. "v1.7.73.5df21f5f") or pass "version: <tag>" directly.
       - name: Setup CQtDeployer
-        uses: твоё-имя-аккаунта/cqtdeployer-install-action@v1.0.0
+        uses: QuasarApp/cqtdeployer-install-action@v1.3.0
+        with:
+          version: ${{ env.CQT_VERSION }}
 
-      # 3. Run deployment for your Qt Application (Linux)
+      # 2. Run deployment for your Qt Application (Linux)
       - name: Deploy Application (Linux)
         if: runner.os == 'Linux'
         shell: bash
         run: |
           cqtdeployer -bin my_qt_app -qmake /path/to/qt/bin/qmake
 
-      # 4. Run deployment for your Qt Application (Windows)
+      # 3. Run deployment for your Qt Application (Windows)
       - name: Deploy Application (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
